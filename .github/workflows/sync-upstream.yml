@@ -170,11 +170,17 @@ jobs:
             echo "3. 若是部署契约文件（init / security / setting-service 等），先复核 deploy-cloudflare.yml 是否仍匹配，再手工合并。"
           } > failure-body.md
 
+          # 无论如何先写 step summary：即使 issue / webhook 都不可用，运行页也留有原因
+          cat failure-body.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+          # issue 需要仓库开启 Issues 且 PAT 有 issues 权限；失败也不影响后续 webhook
           NUM=$(gh issue list --search "上游同步失败 in:title" --state open --json number --jq '.[0].number // empty' 2>/dev/null)
           if [ -n "$NUM" ]; then
-            gh issue comment "$NUM" --body-file failure-body.md
+            gh issue comment "$NUM" --body-file failure-body.md 2>/dev/null || \
+              echo "::warning::未能追加 issue 评论（Issues 未开启或无权限）"
           else
-            gh issue create --title "⚠️ 上游同步失败" --body-file failure-body.md
+            gh issue create --title "⚠️ 上游同步失败" --body-file failure-body.md 2>/dev/null || \
+              echo "::warning::未能创建 issue：请在仓库 Settings 开启 Issues，否则只能靠运行页的 step summary 发现失败"
           fi
 
           # 配了微信/通用 webhook 就再推一条，未配置则静默跳过
