@@ -83,14 +83,18 @@ jobs:
           fi
 
           # ---- 4. 冲突分流：已知自定义文件自动裁掉，未知冲突立即回滚 ----
+          # 清单是「空格分隔的一行」，必须先按空格拆成多行再逐行精确匹配，
+          # 否则 grep -qxF 会把整行当成一个路径，导致清单里的文件被误判为未知冲突。
+          in_list() { printf '%s' "$1" | tr ' ' '\n' | grep -qxF "$2"; }
+
           CONFLICTS=$(git diff --name-only --diff-filter=U || true)
           UNKNOWN=""
           RESOLVED=""
           for f in $CONFLICTS; do
-            if printf '%s\n' "$KEEP_OURS" | grep -qxF "$f"; then
+            if in_list "$KEEP_OURS" "$f"; then
               git checkout --ours -- "$f" && git add -- "$f"
               echo "  · 保留我方：$f"; RESOLVED="$RESOLVED $f"
-            elif printf '%s\n' "$KEEP_DELETED" | grep -qxF "$f"; then
+            elif in_list "$KEEP_DELETED" "$f"; then
               git rm -q -f -- "$f" 2>/dev/null || true
               echo "  · 维持删除：$f"; RESOLVED="$RESOLVED ${f}(删除)"
             else
