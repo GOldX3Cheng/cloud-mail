@@ -29,7 +29,7 @@ jobs:
   sync-upstream:
     name: Sync from maillab/cloud-mail
     runs-on: ubuntu-latest
-    if: ${{ github.event.repository.fork }}
+    if: ${{ github.event.repository.fork && github.ref == 'refs/heads/main' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,6 +37,7 @@ jobs:
           # 必须用 PAT：GITHUB_TOKEN 属 GitHub App，无 workflows 权限，
           # 上游一改 .github/workflows/ 下文件就会被拒绝推送。
           token: ${{ secrets.GH_PAT }}
+          ref: main
           fetch-depth: 0
 
       - name: Merge upstream and push
